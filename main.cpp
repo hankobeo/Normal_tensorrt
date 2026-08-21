@@ -75,7 +75,7 @@ void nv12_run(const std::string& engineName, const std::string& OnnxFile, const 
 
     std::vector<objinfo> dets;
     int ret = 0;
-    for(int i = 0; i < 50; i++)
+    for(int i = 0; i < 5; i++)
     {
         ret = YOLO->Run(imgvis, dets);
     }
@@ -89,7 +89,7 @@ void nv12_run(const std::string& engineName, const std::string& OnnxFile, const 
 void RGB_run(const std::string& engineName, const std::string& OnnxFile, const std::string& SaveTrtFilePath, cv::Mat SrcImage)
 {
     cv::Mat rsz_img;
-    cv::resize(SrcImage, rsz_img, cv::Size(640, 640));
+    cv::resize(SrcImage, rsz_img, cv::Size(640, 512));
     cv::cvtColor(rsz_img, rsz_img, cv::COLOR_BGR2RGB);
 
     // 使用工厂模式创建推理引擎
@@ -104,11 +104,11 @@ void RGB_run(const std::string& engineName, const std::string& OnnxFile, const s
     ImgMat imgvis;
     imgvis.data = rsz_img.data;
     imgvis.width = 640;
-    imgvis.height = 640;
+    imgvis.height = 512;
     imgvis.depth = 3;
     imgvis.frameID = 0;
     imgvis.inlayout = RGB;
-    imgvis.mode = VIS;
+    imgvis.mode = IR;
 
     std::vector<objinfo> dets;
     
@@ -127,9 +127,9 @@ void RGB_run(const std::string& engineName, const std::string& OnnxFile, const s
 
 int main()
 {   
-    std::string OnnxFile = "../models/yolov5x_5class.onnx";
-    std::string SaveTrtFilePath = "../models/yolov5x_5class.engine";
-    cv::Mat SrcImage = cv::imread("../images/k2d.jpg");
+    std::string OnnxFile = "../models/1920_1056_1214_nwd.engine";
+    std::string SaveTrtFilePath = "../models/1920_1056_1214_nwd.engine";
+    cv::Mat SrcImage = cv::imread("../models/images/k2d.jpg");
 
     if (SrcImage.empty()) {
         printf("Failed to load image: ../images/xx.jpg\n");

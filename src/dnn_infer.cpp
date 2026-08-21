@@ -106,6 +106,8 @@ int DnnInfer::Postprocess(std::vector<objinfo> &results)
     int class_num = rows - 5;  // 总列数减去4(bbox) + 1(conf)
     int output_box_num = output.size[1];  // 行数就是anchor数量
     
+    printf("class_num = %d\n", class_num);
+    
     float *data = (float *)outputs_[0].data;
     
     std::vector<objinfo> boxes;

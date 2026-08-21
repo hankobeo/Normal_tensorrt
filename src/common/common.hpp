@@ -121,19 +121,29 @@ void OnnxToTRTModel(const std::string &modelFile, const std::string &filename, n
         gLogError << "Failure while parsing ONNX file" << std::endl;
     }
 
-    // 4、动态分辨率profile设置
+    // 4、检测输入是否为动态尺寸，如果是动态则设置优化 profile
     auto input = network->getInput(0);
     const char* input_name = input->getName();
     nvinfer1::Dims input_dims = input->getDimensions();
-    int c = input_dims.d[1];
-    nvinfer1::IOptimizationProfile* profile = builder->createOptimizationProfile();
-    // 这里假设batch=1，通道数c，动态h,w
-    profile->setDimensions(input_name, nvinfer1::OptProfileSelector::kMIN, nvinfer1::Dims4{1, c, 512, 512});
-    profile->setDimensions(input_name, nvinfer1::OptProfileSelector::kOPT, nvinfer1::Dims4{1, c, 960, 960});
-    profile->setDimensions(input_name, nvinfer1::OptProfileSelector::kMAX, nvinfer1::Dims4{1, c, 1920, 1920});
-
-
-    config->addOptimizationProfile(profile);
+    
+    // 检查是否有动态维度（即维度值为 -1）
+    bool is_dynamic_input = false;
+    for (int i = 0; i < input_dims.nbDims; ++i) {
+        if (input_dims.d[i] == -1) {
+            is_dynamic_input = true;
+            break;
+        }
+    }
+    
+    if (is_dynamic_input) {
+        int c = input_dims.d[1];
+        nvinfer1::IOptimizationProfile* profile = builder->createOptimizationProfile();
+        // 这里假设batch=1，通道数c，动态h,w
+        profile->setDimensions(input_name, nvinfer1::OptProfileSelector::kMIN, nvinfer1::Dims4{1, c, 512, 512});
+        profile->setDimensions(input_name, nvinfer1::OptProfileSelector::kOPT, nvinfer1::Dims4{1, c, 960, 960});
+        profile->setDimensions(input_name, nvinfer1::OptProfileSelector::kMAX, nvinfer1::Dims4{1, c, 1920, 1920});
+        config->addOptimizationProfile(profile);
+    }
 
     // 5、 Builder 配置
     config->setMaxWorkspaceSize(4_GiB);

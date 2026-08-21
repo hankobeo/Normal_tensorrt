@@ -60,10 +60,23 @@ void TrtInfer::ModelInit()
     }
     assert(ptr_engine_ != nullptr);
     ptr_context_ = ptr_engine_->createExecutionContext();
-    ptr_context_->setOptimizationProfile(0);
-    // 设置最大分辨率，获取最大输出shape
-    nvinfer1::Dims4 max_input_dims{batch_size_, input_channel_, max_input_height_, max_input_width_};
-    ptr_context_->setBindingDimensions(0, max_input_dims);
+    
+    nvinfer1::Dims max_input_dims;
+    
+    // 检测引擎是否支持动态输入（通过检查优化 profile 数量）
+    if (ptr_engine_->getNbOptimizationProfiles() > 0) {
+        is_dynamic_engine_ = true;
+        ptr_context_->setOptimizationProfile(0);
+        // 设置最大分辨率，获取最大输出shape
+        max_input_dims = nvinfer1::Dims4{batch_size_, input_channel_, max_input_height_, max_input_width_};
+        ptr_context_->setBindingDimensions(0, max_input_dims);
+    } else {
+        is_dynamic_engine_ = false;
+        // 对于静态输入的模型，直接使用模型定义的静态尺寸
+        max_input_dims = ptr_engine_->getBindingDimensions(0);
+        this->max_input_height_ = max_input_dims.d[2];
+        this->max_input_width_ = max_input_dims.d[3];
+    }
     cudaStreamCreate(&stream_);
     
    
@@ -123,10 +136,11 @@ int TrtInfer::Preprocess(ImgMat &SrcImage)
     double timeuse;
     gettimeofday(&t1, NULL);
 
-    nvinfer1::Dims4 inputDims{1, 3, SrcImage.height, SrcImage.width};
-    ptr_context_->setBindingDimensions(0, inputDims);
-    // 打印输入shape
-    // printf("[Debug] setBindingDimensions: [%d, %d, %d, %d]\n", 1, 3, SrcImage.height, SrcImage.width);
+    // 如果是动态引擎，设置输入尺寸
+    if (is_dynamic_engine_) {
+        nvinfer1::Dims4 inputDims{1, 3, SrcImage.height, SrcImage.width};
+        ptr_context_->setBindingDimensions(0, inputDims);
+    }
 
     Cuda_preprocess(SrcImage, buffers_[0], stream_);
 
@@ -197,8 +211,8 @@ int TrtInfer::Postprocess(std::vector<objinfo> &results)
     cudaStreamSynchronize(stream_);
  
     // results = Postprocess_1head();    
-    // results = Postprocess_decodePlugin();  
-    results = Postprocess_efficientNmsPlugin();  
+    results = Postprocess_decodePlugin();  
+    // results = Postprocess_efficientNmsPlugin();  
 
     // 打印后处理后检测到的框数
     printf("[Debug] DetectiontRects_ size: %zu\n", results.size());

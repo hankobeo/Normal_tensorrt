@@ -44,6 +44,7 @@ private:
     int max_input_width_ = 0;
     int current_height_ = 0;
     int current_width_ = 0;
+    bool is_dynamic_engine_ = false;  // 标记引擎是否支持动态输入
 
     size_t max_input_bytes_ = 0;
     size_t max_output_bytes_ = 0;

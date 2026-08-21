@@ -15,3 +15,4 @@ yolo_convert -i yolov5s.pt --tensorrt --dynamic
 
 
 
+#### 新增trt支持静态、动态分辨率
